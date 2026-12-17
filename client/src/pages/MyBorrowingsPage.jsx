@@ -199,7 +199,10 @@ export default function MyBorrowingsPage() {
       ) : (
         <div className="space-y-3">
           {filtered.map((r) => (
-            <div key={r.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div
+              key={r.id}
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-200 hover:shadow-md"
+            >
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
