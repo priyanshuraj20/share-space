@@ -53,7 +53,7 @@ async function getOwnerEarnings(ownerId) {
   const bookings = await prisma.borrowRequest.findMany({
     where: {
       ownerId,
-      status: { in: ['APPROVED', 'BORROWED', 'RETURN_REQUESTED', 'RETURNED'] },
+      status: { in: ['APPROVED', 'CONFIRMED', 'BORROWED', 'RETURNED'] },
     },
     include: {
       resource: { select: { id: true, title: true, dailyRate: true } },
