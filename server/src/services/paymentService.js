@@ -161,14 +161,31 @@ async function refundDeposit(razorpayPaymentId, depositAmountInr) {
   if (!razorpayPaymentId || !RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
     return null;
   }
+  const amountPaise = Math.max(1, depositAmountInr) * 100;
+  const razorpay = getRazorpayClient();
+
   try {
-    const razorpay = getRazorpayClient();
-    const refund = await razorpay.payments.refund(razorpayPaymentId, {
-      amount: Math.max(1, depositAmountInr) * 100,
-    });
+    const refund = await razorpay.payments.refund(razorpayPaymentId, { amount: amountPaise });
     return refund?.id || null;
   } catch (err) {
-    console.warn('Razorpay test refund fallback (non-blocking):', err?.message || err);
+    // Razorpay Test UPI/Card payments may still be in "authorized" state; capture then refund
+    if (err?.statusCode === 400) {
+      try {
+        await razorpay.payments.capture(razorpayPaymentId, amountPaise, 'INR');
+        const refund = await razorpay.payments.refund(razorpayPaymentId, { amount: amountPaise });
+        return refund?.id || null;
+      } catch (retryErr) {
+        console.warn(
+          'Razorpay test refund fallback (non-blocking):',
+          retryErr?.error?.description || retryErr?.message || 'Test refund unavailable'
+        );
+        return null;
+      }
+    }
+    console.warn(
+      'Razorpay test refund fallback (non-blocking):',
+      err?.error?.description || err?.message || 'Test refund unavailable'
+    );
     return null;
   }
 }
