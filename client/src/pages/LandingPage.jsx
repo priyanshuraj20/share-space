@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarCheck, Compass, ShieldCheck, Share2 } from 'lucide-react';
+import { ArrowRight, CalendarCheck, Compass, ShieldCheck } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 
 export default function LandingPage() {
@@ -9,8 +10,8 @@ export default function LandingPage() {
     <div className="min-h-screen bg-gradient-to-b from-indigo-50/60 via-white to-slate-50 text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <Link to="/" className="flex items-center gap-2 text-xl font-bold text-indigo-600">
-            <Share2 className="h-6 w-6" />
+          <Link to="/" className="flex items-center gap-2.5 text-xl font-bold text-slate-900">
+            <BrandLogo className="h-8 w-8" />
             <span>ShareSpace</span>
           </Link>
 

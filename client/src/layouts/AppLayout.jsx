@@ -14,8 +14,8 @@ import {
   X,
   IndianRupee,
   MessageSquare,
-  Share2,
 } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
@@ -118,9 +118,9 @@ export default function AppLayout() {
           <div className="flex items-center gap-6">
             <Link
               to="/dashboard"
-              className="flex items-center gap-2 text-lg font-bold tracking-tight text-indigo-600"
+              className="flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900"
             >
-              <Share2 className="h-5 w-5" />
+              <BrandLogo className="h-7 w-7" />
               <span>ShareSpace</span>
             </Link>
             <nav className="hidden items-center gap-1 lg:flex">{links}</nav>

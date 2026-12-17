@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Share2 } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../services/api';
 
@@ -43,8 +43,8 @@ export default function RegisterPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-indigo-50/70 via-white to-slate-50 px-4 py-8">
       <div className="w-full max-w-md rounded-2xl border border-slate-200/90 bg-white p-8 shadow-md">
-        <Link to="/" className="mb-4 inline-flex items-center gap-2 text-base font-bold text-indigo-600">
-          <Share2 className="h-5 w-5" /> ShareSpace
+        <Link to="/" className="mb-4 inline-flex items-center gap-2 text-base font-bold text-slate-900">
+          <BrandLogo className="h-7 w-7" /> ShareSpace
         </Link>
         <h1 className="text-2xl font-bold text-slate-900">Create your account</h1>
         <p className="mt-1 text-sm text-slate-500">Join ShareSpace to lend and borrow resources</p>
