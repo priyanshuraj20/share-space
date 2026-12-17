@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ResourceCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+}
+
+enum ResourceStatus {
+  AVAILABLE
+  UNAVAILABLE
+  DELETED
+}
+
+enum BorrowStatus {
+  PENDING
+  APPROVED
+  CONFIRMED
+  BORROWED
+  RETURN_REQUESTED
+  RETURNED
+  REJECTED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id            String        @id @default(uuid()) @db.Uuid
+  name          String
+  email         String        @unique
+  passwordHash  String        @map("password_hash")
+  role          UserRole      @default(USER)
+  phone         String?
+  community           String?
+  avatarUrl           String?       @map("avatar_url")
+  isCommunityVerified Boolean       @default(false) @map("is_community_verified")
+  accountStatus       AccountStatus @default(ACTIVE) @map("account_status")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  resources        Resource[]
+  borrowedRequests BorrowRequest[] @relation("BorrowerRequests")
+  ownedRequests    BorrowRequest[] @relation("OwnerRequests")
+  reports          Report[]
+  notifications    Notification[]
+  messages         Message[]
+  reviewsGiven     Review[]        @relation("ReviewsGiven")
+  reviewsReceived  Review[]        @relation("ReviewsReceived")
+
+  @@map("users")
+}
+
+model Category {
+  id          String     @id @default(uuid()) @db.Uuid
+  name        String     @unique
+  description String     @default("")
+  resources   Resource[]
+
+  @@map("categories")
+}
+
+model Resource {
+  id                  String            @id @default(uuid()) @db.Uuid
+  ownerId             String            @map("owner_id") @db.Uuid
+  categoryId          String            @map("category_id") @db.Uuid
+  title               String
+  description         String
+  condition           ResourceCondition
+  location            String
+  imageUrl            String?           @map("image_url")
+  sharingInstructions String?           @map("sharing_instructions")
+  dailyRate           Int               @default(0) @map("daily_rate")
+  depositAmount       Int               @default(100) @map("deposit_amount")
+  status              ResourceStatus    @default(AVAILABLE)
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
+
+  owner          User            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  category       Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  borrowRequests BorrowRequest[]
+  reports        Report[]
+  reviews        Review[]
+
+  @@index([ownerId])
+  @@index([categoryId])
+  @@index([status])
+  @@map("resources")
+}
+
+model BorrowRequest {
+  id        String       @id @default(uuid()) @db.Uuid
+  resourceId String      @map("resource_id") @db.Uuid
+  ownerId   String       @map("owner_id") @db.Uuid
+  borrowerId String      @map("borrower_id") @db.Uuid
+  startDate DateTime     @map("start_date") @db.Date
+  endDate   DateTime     @map("end_date") @db.Date
+  message             String?
+  status              BorrowStatus  @default(PENDING)
+  paymentStatus       PaymentStatus @default(UNPAID) @map("payment_status")
+  paidAmount          Int           @default(0) @map("paid_amount")
+  razorpayOrderId     String?       @map("razorpay_order_id")
+  razorpayPaymentId   String?       @map("razorpay_payment_id")
+  refundId            String?       @map("refund_id")
+  handoverPin         String?       @map("handover_pin")
+  handoverPinAttempts Int          @default(0) @map("handover_pin_attempts")
+  returnPin           String?      @map("return_pin")
+  returnPinAttempts   Int          @default(0) @map("return_pin_attempts")
+  borrowedAt          DateTime?    @map("borrowed_at")
+  returnedAt          DateTime?    @map("returned_at")
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  resource Resource  @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  owner    User      @relation("OwnerRequests", fields: [ownerId], references: [id], onDelete: Restrict)
+  borrower User      @relation("BorrowerRequests", fields: [borrowerId], references: [id], onDelete: Restrict)
+  messages Message[]
+  review   Review?
+
+  @@index([resourceId, status])
+  @@index([borrowerId, status])
+  @@index([ownerId, status])
+  @@map("borrow_requests")
+}
+
+model Report {
+  id          String       @id @default(uuid()) @db.Uuid
+  reporterId  String       @map("reporter_id") @db.Uuid
+  resourceId  String       @map("resource_id") @db.Uuid
+  reason      String
+  description String?
+  status      ReportStatus @default(OPEN)
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  reporter User     @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+
+  @@index([resourceId])
+  @@index([status])
+  @@map("reports")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  title     String
+  message   String
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model Message {
+  id              String   @id @default(uuid()) @db.Uuid
+  borrowRequestId String   @map("borrow_request_id") @db.Uuid
+  senderId        String   @map("sender_id") @db.Uuid
+  content         String
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  borrowRequest BorrowRequest @relation(fields: [borrowRequestId], references: [id], onDelete: Cascade)
+  sender        User          @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([borrowRequestId, createdAt])
+  @@map("messages")
+}
+
+model Review {
+  id              String   @id @default(uuid()) @db.Uuid
+  borrowRequestId String   @unique @map("borrow_request_id") @db.Uuid
+  reviewerId      String   @map("reviewer_id") @db.Uuid
+  revieweeId      String   @map("reviewee_id") @db.Uuid
+  resourceId      String   @map("resource_id") @db.Uuid
+  rating          Int
+  comment         String?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  borrowRequest BorrowRequest @relation(fields: [borrowRequestId], references: [id], onDelete: Cascade)
+  reviewer      User          @relation("ReviewsGiven", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewee      User          @relation("ReviewsReceived", fields: [revieweeId], references: [id], onDelete: Cascade)
+  resource      Resource      @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([resourceId])
+  @@map("reviews")
+}
